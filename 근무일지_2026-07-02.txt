@@ -1,0 +1,47 @@
+[근무일지] 2026-07-02
+작업 주제: 제주도 날씨 기반 실내외 관광지 추천 MCP 서버 개발
+
+1. 작업 목표
+- 공식 Python MCP SDK(mcp 패키지)를 이용해 로컬 MCP 서버를 구축
+- 주제: 제주도 날씨를 기반으로 실내/실외 관광지를 추천하는 기능
+
+2. 구현 내용 (MCP_practice/server.py)
+- FastMCP로 서버 객체 생성 (서버명: jeju-weather-guide)
+- Tool 1) get_jeju_weather(region)
+  : 지역명을 입력받아 가상 날씨(맑음/구름 많음/비/흐림/강풍) 중 하나를 무작위로 반환
+- Tool 2) recommend_tourist_spot(weather)
+  : 날씨 문자열을 입력받아 "비/흐림/강풍" 키워드가 포함되면 실내 코스,
+    아니면 실외 코스를 목록에서 무작위로 추천
+- 두 Tool은 @mcp.tool() 데코레이터로 등록 → 함수의 타입 힌트와 docstring이
+  자동으로 MCP Tool 스키마(설명)로 변환됨
+- mcp.run()으로 서버 실행 (stdio 방식, 별도 포트/URL 불필요)
+
+3. 개발 환경 준비
+- pip install "mcp[cli]" 로 공식 SDK 설치 완료 (Python 3.13, miniconda 환경)
+- Node.js 미설치로 MCP Inspector(웹 UI 테스트 도구)는 사용하지 않고,
+  Python으로 직접 MCP 클라이언트를 작성해 테스트하는 방식으로 대체
+
+4. 테스트 (MCP_practice/test_client.py)
+- ClientSession + stdio_client를 이용해 server.py를 서브프로세스로 실행,
+  실제 MCP 프로토콜(JSON-RPC)로 통신하는 테스트 클라이언트 작성
+- 테스트 결과
+  - Tool 목록 정상 조회: get_jeju_weather, recommend_tourist_spot
+  - get_jeju_weather(region="서귀포") 호출 → 무작위 날씨 정상 반환
+  - 받은 날씨를 recommend_tourist_spot에 그대로 전달 → 날씨에 따라
+    실내/실외 관광지 추천이 정상 분기되는 것 확인
+  - "비" 문자열을 직접 입력했을 때도 실내 코스로 정상 분기됨을 별도 확인
+- 결론: 서버 로직 및 Tool 등록, 두 Tool 간 연계 동작 모두 정상
+
+5. 향후 연결 방법 (정리)
+- Claude Desktop: %APPDATA%\Claude\claude_desktop_config.json 에
+  mcpServers 항목으로 python 경로 + server.py 경로 등록 후 재시작
+- Claude Code(CLI): claude mcp add 명령으로 동일하게 등록 가능
+- (참고) 현재 로컬 환경에는 Claude Desktop 미설치 상태 → 추후 설치 시 연동 테스트 필요
+
+6. 산출물
+- MCP_practice/server.py       : MCP 서버 본체 (Tool 2개 포함, 상세 주석 작성)
+- MCP_practice/test_client.py  : 로컬 테스트용 MCP 클라이언트 스크립트
+
+7. 다음에 할 일 (TODO)
+- Claude Desktop 또는 Claude Code에 실제 연결해서 대화형 테스트
+- 필요 시 실제 기상청 API 연동으로 가상 날씨를 실데이터로 교체 검토
